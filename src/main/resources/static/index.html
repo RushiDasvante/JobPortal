@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Job Portal</title>
+  <style>
+    :root {
+      --bg:#0e1117;
+      --panel:#161b22;
+      --muted:#a0a8b8;
+      --text:#e6edf3;
+      --accent:#2f81f7;
+      --danger:#f78166;
+      --ok:#3fb950;
+      --border:#30363d;
+    }
+    *{box-sizing:border-box}
+    body {
+      margin:0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background:var(--bg); color:var(--text);
+    }
+    header {
+      position:sticky; top:0; z-index:2;
+      background:linear-gradient(180deg, #0e1117 0%, rgba(14,17,23,0.6) 100%);
+      border-bottom:1px solid var(--border);
+      padding:18px 22px;
+      display:flex; align-items:center; gap:12px; justify-content:space-between;
+    }
+    header h1{margin:0; font-size:18px; letter-spacing:.3px}
+    .pill{padding:6px 10px; border:1px solid var(--border); border-radius:999px; font-size:12px; color:var(--muted)}
+    main{max-width:1100px; margin:24px auto; padding:0 16px 60px}
+    .grid{display:grid; gap:16px; grid-template-columns:1fr; }
+    @media(min-width:980px){ .grid{grid-template-columns: 1.1fr .9fr;} }
+    section{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px}
+    section h2{margin:4px 0 10px; font-size:16px}
+    .row{display:flex; gap:10px; flex-wrap:wrap}
+    label{display:block; font-size:12px; color:var(--muted); margin:10px 0 6px}
+    input[type="text"], input[type="number"], textarea, select{
+      width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border);
+      background:#0b0f14; color:var(--text); outline:none;
+    }
+    textarea{min-height:96px; resize:vertical}
+    .btn{
+      cursor:pointer; border:1px solid var(--border); background:#0b0f14; color:var(--text);
+      padding:10px 14px; border-radius:10px; transition:.2s; font-weight:600;
+    }
+    .btn:hover{border-color:var(--accent); color:#fff}
+    .btn.primary{background:var(--accent); border-color:transparent; color:#fff}
+    .btn.primary:hover{filter:brightness(1.05)}
+    .btn.danger{background:transparent; border-color:var(--danger); color:var(--danger)}
+    .btn.ok{background:transparent; border-color:var(--ok); color:var(--ok)}
+    .job-card{
+      border:1px solid var(--border); border-radius:12px; padding:14px; margin:10px 0; background:#0b0f14;
+    }
+    .meta{font-size:12px; color:var(--muted)}
+    .badge{display:inline-block; padding:4px 8px; border:1px solid var(--border); border-radius:999px; font-size:12px; margin:2px 6px 2px 0}
+    .actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
+    .flex{display:flex; gap:8px; flex-wrap:wrap}
+    .right{margin-left:auto}
+    .pagination{display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:10px}
+    .page-btn{padding:6px 10px; border-radius:8px; border:1px solid var(--border); background:#0b0f14; color:var(--text); cursor:pointer}
+    .page-btn.active{border-color:var(--accent); color:#fff}
+    .notice{margin:12px 0; padding:10px 12px; border-radius:8px; background:#0b0f14; border:1px dashed var(--border); color:var(--muted)}
+    .error{color:#fff; border-color:#f00; background:#3a0b0b}
+    .success{color:#c1f2c7; border-color:#3fb950; background:#0e1a0e}
+    .toolbar{display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap}
+    code{background:#0b0f14; padding:2px 6px; border-radius:6px; border:1px solid var(--border)}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Job Portal </h1>
+    <div class="pill" id="apiBase"></div>
+  </header>
+
+  <main>
+    <div class="grid">
+      <!-- LEFT: Search / Results -->
+      <section>
+        <h2>Search &amp; Browse</h2>
+        <div class="toolbar">
+          <div style="flex:1 1 160px">
+            <label>Title (partial)</label>
+            <input id="fTitle" type="text" placeholder="e.g., Java Backend Developer"/>
+          </div>
+          <div style="flex:1 1 160px">
+            <label>Technology (partial)</label>
+            <input id="fTech" type="text" placeholder="e.g., Spring Boot"/>
+          </div>
+          <div style="flex:1 1 160px">
+            <label>Keyword (in title/description)</label>
+            <input id="fKeyword" type="text" placeholder="e.g., microservices"/>
+          </div>
+          <div style="flex:1 1 160px">
+            <label>Location</label>
+            <input id="fLocation" type="text" placeholder="e.g., Pune"/>
+          </div>
+        </div>
+
+        <div class="toolbar" style="margin-top:8px">
+          <div>
+            <label>Page Size</label>
+            <select id="pageSize">
+              <option value="5">5</option>
+              <option value="10" selected>10</option>
+              <option value="20">20</option>
+            </select>
+          </div>
+          <div>
+            <label>Sort By</label>
+            <select id="sortBy">
+              <option value="postedDate" selected>postedDate</option>
+              <option value="title">title</option>
+              <option value="companyName">companyName</option>
+              <option value="location">location</option>
+            </select>
+          </div>
+          <div>
+            <label>Direction</label>
+            <select id="sortDir">
+              <option value="desc" selected>desc</option>
+              <option value="asc">asc</option>
+            </select>
+          </div>
+          <button class="btn primary" onclick="fetchJobs(0)">Search</button>
+          <button class="btn" onclick="resetFilters()">Reset</button>
+          <span class="right meta" id="countMeta"></span>
+        </div>
+
+        <div id="results"></div>
+        <div class="pagination" id="pagination"></div>
+      </section>
+
+      <!-- RIGHT: Create / Bulk / Utilities -->
+      <div class="grid" style="grid-template-columns:1fr">
+        <section>
+          <h2>Create Job</h2>
+          <div class="row">
+            <div style="flex:1 1 180px">
+              <label>Title *</label>
+              <input id="cTitle" type="text" required placeholder="Java Backend Developer"/>
+            </div>
+            <div style="flex:1 1 180px">
+              <label>Company Name *</label>
+              <input id="cCompany" type="text" required placeholder="ACME Corp"/>
+            </div>
+          </div>
+          <div class="row">
+            <div style="flex:1 1 180px">
+              <label>Location *</label>
+              <input id="cLocation" type="text" required placeholder="Pune"/>
+            </div>
+            <div style="flex:1 1 180px">
+              <label>Technologies (comma separated)</label>
+              <input id="cTech" type="text" placeholder="Java, Spring Boot, MongoDB"/>
+            </div>
+          </div>
+          <label>Description *</label>
+          <textarea id="cDesc" placeholder="Role overview, responsibilities, requirements..."></textarea>
+          <label>Salary Range (optional)</label>
+          <input id="cSalary" type="text" placeholder="8-12 LPA"/>
+          <div class="actions">
+            <button class="btn primary" onclick="createJob()">Create</button>
+            <div id="createMsg" class="notice" style="display:none"></div>
+          </div>
+        </section>
+
+        <section>
+          <h2>Bulk Create</h2>
+          <div class="notice">
+            Paste a JSON array of jobs using your API schema.<br/>
+            Example:
+            <pre style="white-space:pre-wrap;margin:8px 0 0">
+[{
+  "title": "Java Backend Developer",
+  "description": "Build microservices",
+  "companyName": "ACME",
+  "location": "Pune",
+  "technologies": ["Java","Spring Boot","MongoDB"],
+  "salaryRange": "8-12 LPA"
+}]
+            </pre>
+          </div>
+          <textarea id="bulkJson" placeholder='[ { "title": "...", "companyName": "...", ... }, { ... } ]'></textarea>
+          <div class="actions">
+            <button class="btn ok" onclick="bulkCreate()">Upload</button>
+            <div id="bulkMsg" class="notice" style="display:none"></div>
+          </div>
+        </section>
+
+        <section>
+          <h2>Utilities</h2>
+          <div class="row">
+            <div style="flex:1 1 220px">
+              <label>Get Job by ID</label>
+              <input id="getById" type="text" placeholder="Mongo ObjectId"/>
+            </div>
+            <button class="btn" onclick="getJobById()">Fetch</button>
+          </div>
+          <div id="byIdResult" class="notice" style="display:none"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // --------- CONFIG ---------
+    // If you serve this file from Spring Boot (resources/static), API_BASE will be same-origin automatically.
+    // If you open this file directly or host elsewhere, set API_BASE to your backend URL (e.g., "http://localhost:8080").
+    const API_BASE = window.location.origin || "http://localhost:8080";
+    const JOBS_URL = API_BASE + "/jobs";
+    document.getElementById("apiBase").textContent = "API: " + JOBS_URL;
+
+    // --------- STATE ---------
+    let currentPage = 0;
+    let totalPages = 0;
+
+    // --------- HELPERS ---------
+    function techStringToArray(val){
+      if(!val) return [];
+      return val.split(",").map(s => s.trim()).filter(Boolean);
+    }
+    function arrayToBadges(arr){
+      if(!arr || !arr.length) return "<span class='meta'>—</span>";
+      return arr.map(t => `<span class="badge">${escapeHtml(t)}</span>`).join("");
+    }
+    function escapeHtml(str){
+      return String(str ?? "").replace(/[&<>"']/g, s => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"
+      })[s]);
+    }
+    function showNotice(elId, message, ok=true){
+      const el = document.getElementById(elId);
+      el.style.display = "block";
+      el.className = "notice " + (ok ? "success" : "error");
+      el.textContent = message;
+      setTimeout(()=>{ el.style.display="none"; }, 4000);
+    }
+    function readFilters(){
+      return {
+        title: document.getElementById("fTitle").value.trim(),
+        technology: document.getElementById("fTech").value.trim(),
+        keyword: document.getElementById("fKeyword").value.trim(),
+        location: document.getElementById("fLocation").value.trim(),
+        size: document.getElementById("pageSize").value,
+        sortBy: document.getElementById("sortBy").value,
+        sortDir: document.getElementById("sortDir").value
+      };
+    }
+    function resetFilters(){
+      ["fTitle","fTech","fKeyword","fLocation"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("pageSize").value = "10";
+      document.getElementById("sortBy").value = "postedDate";
+      document.getElementById("sortDir").value = "desc";
+      fetchJobs(0);
+    }
+
+    // --------- API CALLS ---------
+    async function fetchJobs(page=0){
+      currentPage = page;
+      const f = readFilters();
+      const params = new URLSearchParams({
+        page: page, size: f.size, sortBy: f.sortBy, sortDir: f.sortDir
+      });
+      if(f.title) params.append("title", f.title);
+      if(f.technology) params.append("technology", f.technology);
+      if(f.keyword) params.append("keyword", f.keyword);
+      if(f.location) params.append("location", f.location);
+
+      try{
+        const res = await fetch(JOBS_URL + "?" + params.toString());
+        if(!res.ok) throw new Error("Failed to fetch jobs: " + res.status);
+        const data = await res.json();
+        renderResults(data);
+      }catch(err){
+        console.error(err);
+        document.getElementById("results").innerHTML = `<div class="notice error">Error: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function createJob(){
+      const payload = {
+        title: document.getElementById("cTitle").value.trim(),
+        description: document.getElementById("cDesc").value.trim(),
+        companyName: document.getElementById("cCompany").value.trim(),
+        location: document.getElementById("cLocation").value.trim(),
+        technologies: techStringToArray(document.getElementById("cTech").value),
+        salaryRange: document.getElementById("cSalary").value.trim() || null
+      };
+      try{
+        const res = await fetch(JOBS_URL, {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if(!res.ok){
+          throw new Error(data.message || JSON.stringify(data));
+        }
+        showNotice("createMsg", "Job created ✔");
+        // Clear form
+        ["cTitle","cDesc","cCompany","cLocation","cTech","cSalary"].forEach(id => document.getElementById(id).value="");
+        fetchJobs(0);
+      }catch(err){
+        showNotice("createMsg", "Create failed: " + err.message, false);
+      }
+    }
+
+    async function bulkCreate(){
+      let raw = document.getElementById("bulkJson").value.trim();
+      if(!raw){
+        showNotice("bulkMsg","Please paste a JSON array.", false);
+        return;
+      }
+      try{
+        const parsed = JSON.parse(raw);
+        if(!Array.isArray(parsed)) throw new Error("JSON must be an array");
+        // Normalize technologies fields if user typed comma strings
+        parsed.forEach(j => {
+          if(typeof j.technologies === "string"){
+            j.technologies = techStringToArray(j.technologies);
+          }
+        });
+        const res = await fetch(JOBS_URL + "/bulk", {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify(parsed)
+        });
+        const text = await res.text();
+        if(!res.ok) throw new Error(text);
+        showNotice("bulkMsg", text || "Bulk upload done ✔");
+        document.getElementById("bulkJson").value = "";
+        fetchJobs(0);
+      }catch(err){
+        showNotice("bulkMsg", "Bulk failed: " + err.message, false);
+      }
+    }
+
+    async function getJobById(){
+      const id = document.getElementById("getById").value.trim();
+      if(!id) { showNotice("byIdResult","Please enter an ID.", false); return; }
+      try{
+        const res = await fetch(JOBS_URL + "/" + encodeURIComponent(id));
+        const data = await res.json();
+        if(!res.ok) throw new Error(data.message || res.status);
+        const html = renderJobCard(data, false);
+        const box = document.getElementById("byIdResult");
+        box.className="notice";
+        box.style.display="block";
+        box.innerHTML = html;
+      }catch(err){
+        const box = document.getElementById("byIdResult");
+        box.className="notice error";
+        box.style.display="block";
+        box.textContent = "Fetch failed: " + err.message;
+      }
+    }
+
+    async function deleteJob(id){
+      if(!confirm("Delete this job?")) return;
+      try{
+        const res = await fetch(JOBS_URL + "/" + encodeURIComponent(id), { method:"DELETE" });
+        if(!res.ok) throw new Error("Delete failed (" + res.status + ")");
+        fetchJobs(currentPage);
+      }catch(err){
+        alert(err.message);
+      }
+    }
+
+    function editJobInline(job){
+      // simple inline prompt-based editor for brevity
+      const title = prompt("Title:", job.title);
+      if(title === null) return;
+      const companyName = prompt("Company Name:", job.companyName);
+      if(companyName === null) return;
+      const location = prompt("Location:", job.location);
+      if(location === null) return;
+      const technologies = prompt("Technologies (comma separated):", (job.technologies||[]).join(", "));
+      if(technologies === null) return;
+      const salaryRange = prompt("Salary Range (optional):", job.salaryRange || "");
+      if(salaryRange === null) return;
+      const description = prompt("Description:", job.description);
+      if(description === null) return;
+
+      const payload = {
+        title, description, companyName, location,
+        technologies: techStringToArray(technologies),
+        salaryRange: salaryRange || null
+      };
+      updateJob(job.id, payload);
+    }
+
+    async function updateJob(id, payload){
+      try{
+        const res = await fetch(JOBS_URL + "/" + encodeURIComponent(id), {
+          method:"PUT",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if(!res.ok) throw new Error(data.message || res.status);
+        fetchJobs(currentPage);
+      }catch(err){
+        alert("Update failed: " + err.message);
+      }
+    }
+
+    // --------- RENDER ---------
+    function renderResults(data){
+      const list = data.jobs || [];
+      totalPages = data.totalPages || 0;
+      currentPage = data.page || 0;
+      const total = data.totalElements ?? list.length;
+
+      document.getElementById("countMeta").textContent = `Total: ${total} • Page ${currentPage+1} of ${Math.max(totalPages,1)}`;
+
+      const html = list.map(job => renderJobCard(job, true)).join("");
+      document.getElementById("results").innerHTML = html || `<div class="notice">No jobs found.</div>`;
+      renderPagination(currentPage, totalPages);
+    }
+
+    function renderJobCard(job, withActions){
+      return `
+        <div class="job-card">
+          <div class="flex">
+            <h3 style="margin:0">${escapeHtml(job.title)}</h3>
+            <span class="badge">${escapeHtml(job.companyName)}</span>
+            <span class="badge">${escapeHtml(job.location)}</span>
+            <span class="right meta">Posted: ${escapeHtml(job.postedDate || "")}</span>
+          </div>
+          <div class="meta" style="margin:6px 0 8px">${arrayToBadges(job.technologies)}</div>
+          <div style="white-space:pre-wrap; line-height:1.4">${escapeHtml(job.description || "")}</div>
+          ${job.salaryRange ? `<div class="meta" style="margin-top:6px">Salary: ${escapeHtml(job.salaryRange)}</div>` : ""}
+          ${withActions ? `
+          <div class="actions">
+            <button class="btn" onclick='editJobInline(${JSON.stringify(job)})'>Edit</button>
+            <button class="btn danger" onclick="deleteJob('${job.id}')">Delete</button>
+            <span class="meta right">ID: <code>${escapeHtml(job.id)}</code></span>
+          </div>` : ""}
+        </div>
+      `;
+    }
+
+    function renderPagination(page, pages){
+      const p = document.getElementById("pagination");
+      p.innerHTML = "";
+      if(pages <= 1){ return; }
+      const prev = document.createElement("button");
+      prev.className = "page-btn";
+      prev.textContent = "Prev";
+      prev.disabled = page <= 0;
+      prev.onclick = () => fetchJobs(page-1);
+      p.appendChild(prev);
+
+      const maxButtons = 7;
+      let start = Math.max(0, page - Math.floor(maxButtons/2));
+      let end = Math.min(pages, start + maxButtons);
+      if(end - start < maxButtons){
+        start = Math.max(0, end - maxButtons);
+      }
+      for(let i=start;i<end;i++){
+        const b = document.createElement("button");
+        b.className = "page-btn" + (i===page ? " active": "");
+        b.textContent = (i+1);
+        b.onclick = () => fetchJobs(i);
+        p.appendChild(b);
+      }
+
+      const next = document.createElement("button");
+      next.className = "page-btn";
+      next.textContent = "Next";
+      next.disabled = page >= pages-1;
+      next.onclick = () => fetchJobs(page+1);
+      p.appendChild(next);
+    }
+
+    // Initial load
+    fetchJobs(0);
+  </script>
+</body>
+</html>
