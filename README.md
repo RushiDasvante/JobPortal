@@ -18,26 +18,26 @@ This project allows users to:
 ---
 
 ## 🛠️ Tech Stack
-- **Backend:** Spring Boot (Java 21)  
-- **Database:** MongoDB (Atlas or Local)  
-- **Frontend:** HTML, CSS, JavaScript (Fetch API)  
-- **Build Tool:** Maven  
+    - **Backend:** Spring Boot (Java 21)  
+    - **Database:** MongoDB (Atlas or Local)  
+    - **Frontend:** HTML, CSS, JavaScript (Fetch API)  
+    - **Build Tool:** Maven  
 
 ---
 
 ## 📂 Project Structure
-job-portal/
-│── backend/
-│ ├── src/main/java/com/example/
-│ │ ├── controller/ # REST Controllers
-│ │ ├── service/ # Business Logic
-│ │ ├── repository/ # MongoDB Repositories
-│ │ ├── model/ # Entities (Job)
-│ │ └── dto/ # Data Transfer Objects
-│ ├── resources/
-│ │ ├── application.properties
-│ │ └── static/ # frontend files (index.html)
-│ └── pom.xml
+    job-portal/
+    │── backend/
+    │ ├── src/main/java/com/example/
+    │ │ ├── controller/ # REST Controllers
+    │ │ ├── service/ # Business Logic
+    │ │ ├── repository/ # MongoDB Repositories
+    │ │ ├── model/ # Entities (Job)
+    │ │ └── dto/ # Data Transfer Objects
+    │ ├── resources/
+    │ │ ├── application.properties
+    │ │ └── static/ # frontend files (index.html)
+    │ └── pom.xml
 
 
 ---
